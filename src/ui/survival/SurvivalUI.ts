@@ -39,8 +39,21 @@ export class SurvivalUI {
     }
     public show(): void { this.hud.hidden = false; }
     public hide(): void { this.hud.hidden = true; if (this.results.open) this.results.close(); }
-    public defeat(round: number, kills: number, earned: number): void {
-        this.summary.textContent = `Round ${round} · ${kills} kills · ${earned} points earned`;
+    public defeat(
+        round: number,
+        kills: number,
+        earned: number,
+        bestRound: number,
+        improved: boolean
+    ): void {
+        const record = improved
+            ? "NEW BEST ROUND"
+            : `BEST: ROUND ${bestRound}`;
+
+        this.summary.textContent =
+            `Round ${round} · ${kills} kills · ` +
+            `${earned} points earned · ${record}`;
+
         if (!this.results.open) this.results.showModal();
         this.results.querySelector<HTMLButtonElement>("[data-restart]")?.focus();
     }

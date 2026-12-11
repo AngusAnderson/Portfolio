@@ -1,5 +1,6 @@
 import { createMenuDialog } from "./menuDialog";
 import { createSurvivalAudioSettings } from "../engine/survival/SurvivalAudio";
+import type { RenderQuality } from "../settings";
 
 export type UISettings = {
     rainVolume: number;
@@ -7,6 +8,7 @@ export type UISettings = {
     horizontalSensitivity: number;
     verticalSensitivity: number;
     showRain: boolean;
+    renderQuality: RenderQuality;
 };
 
 export type SettingsPanelOptions = {
@@ -127,6 +129,46 @@ export function createSettingsPanel(
         </fieldset>
 
         <fieldset class="settings-group">
+            <legend>Performance</legend>
+
+            <div class="settings-field">
+                <div class="settings-field__heading">
+                    <label for="settings-quality">
+                        Render quality
+                    </label>
+                </div>
+
+                <select id="settings-quality">
+                    <option value="performance">
+                        Performance
+                    </option>
+
+                    <option value="balanced">
+                        Balanced
+                    </option>
+
+                    <option value="sharp">
+                        Sharp
+                    </option>
+                </select>
+
+                <p class="ui-dialog__note">
+                    Fewer rays per frame is the biggest
+                    lever on frame rate in this renderer.
+                    Performance is the default and the
+                    closest to the original look.
+                </p>
+
+                <p class="ui-dialog__note">
+                    To measure it, add
+                    <code>?stats</code>
+                    to the page URL for a frame-time
+                    readout.
+                </p>
+            </div>
+        </fieldset>
+
+        <fieldset class="settings-group">
             <legend>Extras / The Restless Keep</legend>
 
             <p class="ui-dialog__note">
@@ -203,6 +245,16 @@ export function createSettingsPanel(
     const vertical = input("settings-vertical");
     const showRain = input("settings-show-rain");
 
+    const qualityElement = content.querySelector<HTMLSelectElement>(
+        "#settings-quality"
+    );
+
+    if (!qualityElement) {
+        throw new Error("Missing setting settings-quality");
+    }
+
+    const quality: HTMLSelectElement = qualityElement;
+
     const volumeOutput = output("volume");
     const horizontalOutput = output("horizontal");
     const verticalOutput = output("vertical");
@@ -270,6 +322,7 @@ export function createSettingsPanel(
             horizontalSensitivity: horizontal.valueAsNumber,
             verticalSensitivity: vertical.valueAsNumber,
             showRain: showRain.checked,
+            renderQuality: quality.value as RenderQuality,
         });
     }
 
@@ -288,6 +341,8 @@ export function createSettingsPanel(
         );
 
         showRain.checked = settings.showRain;
+
+        quality.value = settings.renderQuality;
 
         const active =
             document.body.dataset.experienceMode === "survival";
@@ -313,6 +368,7 @@ export function createSettingsPanel(
     for (const element of [
         muted,
         showRain,
+        quality,
     ]) {
         element.addEventListener("change", applyChanges);
     }

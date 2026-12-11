@@ -2,6 +2,12 @@ import type { Player } from "../engine/player";
 import type { RainAudio } from "../engine/audio";
 import type { UISettings } from "../ui/settingsPanel";
 
+import {
+    DEFAULT_RENDER_QUALITY,
+    setRenderQuality,
+    type RenderQuality,
+} from "../settings";
+
 const DEFAULT_HORIZONTAL_SENSITIVITY = 0.003;
 const DEFAULT_VERTICAL_SENSITIVITY = 0.002;
 
@@ -10,6 +16,7 @@ export class AppSettings {
     private readonly rainAudio: RainAudio;
 
     private rainVisible = true;
+    private quality: RenderQuality = DEFAULT_RENDER_QUALITY;
 
     constructor(
         player: Player,
@@ -37,6 +44,8 @@ export class AppSettings {
                 DEFAULT_VERTICAL_SENSITIVITY,
 
             showRain: this.rainVisible,
+
+            renderQuality: this.quality,
         };
     }
 
@@ -53,5 +62,16 @@ export class AppSettings {
             settings.verticalSensitivity;
 
         this.rainVisible = settings.showRain;
+
+        this.setQuality(settings.renderQuality);
+    }
+
+    private setQuality(quality: RenderQuality): void {
+        if (quality === this.quality) {
+            return;
+        }
+
+        this.quality = quality;
+        setRenderQuality(quality);
     }
 }

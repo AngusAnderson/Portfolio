@@ -8,6 +8,7 @@ import { Inventory } from "./Inventory";
 import { Navigation } from "./Navigation";
 import { SurvivalRenderer } from "./SurvivalRenderer";
 import { SurvivalAudio } from "./SurvivalAudio";
+import { saveSurvivalResult } from "./record";
 
 import { SurvivalUI } from "../../ui/survival/SurvivalUI";
 
@@ -947,10 +948,22 @@ export class SurvivalSystem {
 
         this.options.onDefeat();
 
+        const outcome = saveSurvivalResult({
+            round: this.round,
+            kills: this.kills,
+            points: this.earned,
+        });
+
+        window.dispatchEvent(
+            new Event("portfolio:survival-record")
+        );
+
         this.ui.defeat(
             this.round,
             this.kills,
-            this.earned
+            this.earned,
+            outcome.best.round,
+            outcome.improved
         );
     }
 

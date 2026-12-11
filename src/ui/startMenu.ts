@@ -10,6 +10,11 @@ import {
     type StartupPreference,
 } from "./startupTheme";
 
+import {
+    describeSurvivalRecord,
+    loadSurvivalRecord,
+} from "../engine/survival/record";
+
 export function createStartMenu(): HTMLElement {
     const variant = chooseStartupVariant();
     const isSystems = variant === "anderson-systems";
@@ -165,6 +170,7 @@ export function createStartMenu(): HTMLElement {
 
                 <footer class="retro-menu-footer">
                     <p>↑ ↓ SELECT <span>ENTER CONFIRM</span></p>
+                    <p class="retro-small" data-survival-record hidden></p>
                     <p class="retro-small">
                         MOUSE AND TOUCH ALSO SUPPORTED
                     </p>
@@ -210,6 +216,25 @@ export function createStartMenu(): HTMLElement {
 
     const systemStatus =
         requireElement<HTMLElement>("[data-system-status]");
+
+    const survivalRecord =
+        requireElement<HTMLElement>("[data-survival-record]");
+
+    const refreshSurvivalRecord = (): void => {
+        const record = loadSurvivalRecord();
+
+        survivalRecord.hidden = record === null;
+        survivalRecord.textContent = record
+            ? describeSurvivalRecord(record)
+            : "";
+    };
+
+    refreshSurvivalRecord();
+
+    window.addEventListener(
+        "portfolio:survival-record",
+        refreshSurvivalRecord
+    );
 
     const primary =
         requireElement<HTMLButtonElement>(
@@ -351,7 +376,9 @@ export function createStartMenu(): HTMLElement {
 
     const aboutText = document.createElement("p");
 
-    aboutText.textContent ="Hello I'm Angus Anderson, this portfolio is a showcase of my work and skills as a developer. I have experience in web development and and software engineering. Feel free to explore my projects and get in touch if you'd like to learn more about my work.\nEmail: angusanderson@angusanderson.com\n\nGenerational email init";
+    aboutText.textContent = "Hello, I'm Angus Anderson. This portfolio is a showcase of my work and skills as a developer, with experience in web development and software engineering. Feel free to explore my projects and get in touch if you'd like to learn more about my work.\n\nEmail: angusanderson@angusanderson.com";
+
+    aboutText.style.whiteSpace = "pre-line";
 
     about.content.append(aboutText);
 
