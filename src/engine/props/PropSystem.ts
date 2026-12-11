@@ -55,7 +55,11 @@ export class PropSystem implements ProjectView {
     private camera: ProjectCamera | null = null;
     private previousPose = "";
     private readonly colours = new Map<string, readonly [number, number, number]>();
-    constructor(private readonly world: ProjectView) {}
+    private readonly world: ProjectView;
+
+    constructor(world: ProjectView) {
+        this.world = world;
+    }
 
     public getWorldCamera(): ProjectCamera { return this.world.getWorldCamera(); }
 
@@ -70,7 +74,7 @@ export class PropSystem implements ProjectView {
 
     public prepare(width: number, height: number): void {
         const camera = this.world.getWorldCamera();
-        const pose = [width, height, camera.x, camera.y, camera.cameraHeight,
+        const pose = [width, height, RES, camera.x, camera.y, camera.cameraHeight,
             camera.rotationAngle, camera.horizonY, camera.projectionDistance].join(":");
         if (pose === this.previousPose) return;
         this.previousPose = pose;

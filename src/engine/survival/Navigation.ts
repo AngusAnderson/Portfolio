@@ -11,8 +11,10 @@ export class Navigation {
     public readonly distance: Int32Array;
     private readonly queue: Int32Array;
     private target = -1;
+    private readonly map: GameMap;
 
-    constructor(private readonly map: GameMap) {
+    constructor(map: GameMap) {
+        this.map = map;
         this.columns = Math.ceil((map.grid[0]?.length ?? 0) * TILESIZE / this.cell);
         this.rows = Math.ceil(map.grid.length * TILESIZE / this.cell);
         this.walkable = new Uint8Array(this.columns * this.rows);

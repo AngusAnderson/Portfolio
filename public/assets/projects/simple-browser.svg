@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-label="SIMPLE BROWSER">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#171b1f"/>
+      <stop offset="1" stop-color="#0b0d0f"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="800" fill="url(#bg)"/>
+  <rect width="1200" height="800" fill="url(#grid)"/>
+  <rect x="0" y="0" width="10" height="800" fill="#c79be8"/>
+  <text x="88" y="196" fill="#c79be8" font-family="DejaVu Sans Mono, monospace" font-size="22" letter-spacing="5">PORTFOLIO / PROJECT</text>
+  <text x="88" y="356" fill="#f2f2ef" font-family="DejaVu Sans, sans-serif" font-size="56" font-weight="bold">SIMPLE BROWSER</text>
+  <line x1="88" y1="412" x2="420" y2="412" stroke="#c79be8" stroke-width="4" stroke-opacity="0.9"/>
+  <text x="88" y="472" fill="#9aa3a8" font-family="DejaVu Sans Mono, monospace" font-size="24" letter-spacing="2">SWIFT / SWIFTUI / WEBKIT</text>
+  <text x="88" y="692" fill="#6c757a" font-family="DejaVu Sans Mono, monospace" font-size="20" letter-spacing="4">SCREENSHOT PENDING</text>
+</svg>

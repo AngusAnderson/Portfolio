@@ -109,8 +109,10 @@ export class AtmosphereRenderer {
     private readonly vignette =
         document.createElement("canvas");
 
-    private readonly rayAngles =
-        new Float64Array(NUM_RAYS);
+    private rayAngles =
+        new Float64Array(0);
+
+    private rayAnglesFor = 0;
 
     private width = 0;
     private height = 0;
@@ -118,6 +120,23 @@ export class AtmosphereRenderer {
     constructor() {
         this.panorama.width = PANORAMA_WIDTH;
         this.panorama.height = PANORAMA_HEIGHT;
+
+        this.ensureRayAngles();
+
+        this.buildPanorama();
+    }
+
+    /**
+     * The ray count follows the render-quality setting, so the cached
+     * per-column angles are rebuilt whenever it changes.
+     */
+    private ensureRayAngles(): void {
+        if (this.rayAnglesFor === NUM_RAYS) {
+            return;
+        }
+
+        this.rayAnglesFor = NUM_RAYS;
+        this.rayAngles = new Float64Array(NUM_RAYS);
 
         const tangent = Math.tan(FOV / 2);
 
@@ -133,8 +152,6 @@ export class AtmosphereRenderer {
                 cameraX * tangent
             );
         }
-
-        this.buildPanorama();
     }
 
     public renderBackground(
@@ -145,6 +162,8 @@ export class AtmosphereRenderer {
             context.canvas.width,
             context.canvas.height
         );
+
+        this.ensureRayAngles();
 
         context.save();
 
