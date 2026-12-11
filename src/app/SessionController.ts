@@ -1,6 +1,7 @@
 import type { Player } from "../engine/player";
 import type { RainAudio } from "../engine/audio";
 import { UIController } from "../ui/UIController";
+import { prefersTouchControls } from "../ui/touchControls";
 import type { AppSettings } from "./AppSettings";
 
 type SessionControllerOptions = {
@@ -14,6 +15,7 @@ export class SessionController {
     private ignoreNextUnlock = false;
     private allowUnlockedPlay = false;
     private captureRequested = false;
+    private readonly touch = prefersTouchControls();
     private readonly options: SessionControllerOptions;
 
     constructor(options: SessionControllerOptions) {
@@ -79,6 +81,7 @@ export class SessionController {
     private async requestPlay(): Promise<void> {
         const { canvas, rainAudio } = this.options;
         void rainAudio.start().catch((error: unknown) => console.error("Could not start rain audio:", error));
+        if (this.touch) { this.enterGame(); return; }
         if (document.pointerLockElement === canvas) { this.enterGame(); return; }
         this.captureRequested = true;
         try { await canvas.requestPointerLock(); }

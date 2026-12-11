@@ -107,6 +107,21 @@ export class ScenerySystem {
                         1, (end - run) / (bottom - top) * texture.height,
                         x, run, endX - x, end - run);
                 };
+                const span = endY - firstY;
+                const quarter = span * 0.25;
+
+                if (
+                    view.isWorldPointVisible(sampleX, firstY + 0.5, depth) &&
+                    view.isWorldPointVisible(sampleX, firstY + quarter, depth) &&
+                    view.isWorldPointVisible(sampleX, firstY + span * 0.5, depth) &&
+                    view.isWorldPointVisible(sampleX, endY - quarter, depth) &&
+                    view.isWorldPointVisible(sampleX, endY - 0.5, depth)
+                ) {
+                    run = firstY;
+                    draw(endY);
+                    continue;
+                }
+
                 for (let y = firstY; y < endY; y += 2) {
                     const visible = view.isWorldPointVisible(sampleX, y, depth);
                     if (visible && run < 0) run = y;

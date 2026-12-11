@@ -93,6 +93,15 @@ export class SurvivalRenderer {
         }
         context.restore();
     }
+    private columnClear(view: ProjectView, sampleX: number, firstY: number, endY: number, depth: number): boolean {
+        const span = endY - firstY;
+        const quarter = span * 0.25;
+        return view.isWorldPointVisible(sampleX, firstY + 0.5, depth) &&
+            view.isWorldPointVisible(sampleX, firstY + quarter, depth) &&
+            view.isWorldPointVisible(sampleX, firstY + span * 0.5, depth) &&
+            view.isWorldPointVisible(sampleX, endY - quarter, depth) &&
+            view.isWorldPointVisible(sampleX, endY - 0.5, depth);
+    }
     private strips(context: CanvasRenderingContext2D, view: ProjectView, texture: HTMLCanvasElement,
         left: number, right: number, top: number, bottom: number, depth: number): void {
         const first = Math.max(0, Math.floor(left / RES));
@@ -106,6 +115,13 @@ export class SurvivalRenderer {
             if (endX <= x) continue;
             const sampleX = (x + endX) / 2;
             const tx = Math.max(0, Math.min(texture.width - 1, Math.floor((sampleX - left) / (right - left) * texture.width)));
+            const span = endY - firstY;
+            if (span > 0 && this.columnClear(view, sampleX, firstY, endY, depth)) {
+                const srcY = (firstY - top) / (bottom - top) * texture.height;
+                const srcHeight = span / (bottom - top) * texture.height;
+                context.drawImage(texture, tx, srcY, 1, srcHeight, x, firstY, endX - x, span);
+                continue;
+            }
             let run = -1;
             const draw = (end: number): void => {
                 if (run < 0 || end <= run) return;
@@ -152,6 +168,14 @@ export class SurvivalRenderer {
             const slice = this.tint(texture, `board-${weapon.id}`, depth);
             const tx = Math.min(slice.width - 1, Math.floor(u * slice.width));
             const firstY = Math.max(0, Math.ceil(top)), endY = Math.min(context.canvas.height, Math.floor(bottom));
+            const sampleX = column * RES + RES / 2;
+            const span = endY - firstY;
+            if (span > 0 && this.columnClear(view, sampleX, firstY, endY, depth)) {
+                const srcY = (firstY - top) / (bottom - top) * slice.height;
+                const srcHeight = span / (bottom - top) * slice.height;
+                context.drawImage(slice, tx, srcY, 1, srcHeight, column * RES, firstY, RES, span);
+                continue;
+            }
             let run = -1;
             const draw = (end: number): void => {
                 if (run < 0 || end <= run) return;
@@ -159,7 +183,7 @@ export class SurvivalRenderer {
                     (end - run) / (bottom - top) * slice.height, column * RES, run, RES, end - run);
             };
             for (let y = firstY; y < endY; y += 2) {
-                const visible = view.isWorldPointVisible(column * RES + RES / 2, y, depth);
+                const visible = view.isWorldPointVisible(sampleX, y, depth);
                 if (visible && run < 0) run = y;
                 if (!visible && run >= 0) { draw(y); run = -1; }
             }

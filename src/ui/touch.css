@@ -1,0 +1,166 @@
+.touch-ui {
+	display: none;
+}
+
+body[data-touch="true"][data-ui-state="playing"] .touch-ui {
+	position: fixed;
+	inset: 0;
+	z-index: 160;
+
+	display: block;
+
+	pointer-events: none;
+	touch-action: none;
+
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.touch-look {
+	position: absolute;
+	inset: 0;
+
+	pointer-events: auto;
+	touch-action: none;
+}
+
+.touch-stick {
+	position: absolute;
+	left: max(18px, env(safe-area-inset-left));
+	bottom: max(18px, env(safe-area-inset-bottom));
+
+	width: clamp(104px, 22vmin, 136px);
+	height: clamp(104px, 22vmin, 136px);
+
+	background: rgba(12, 16, 14, 0.35);
+	border: 2px solid rgba(220, 225, 210, 0.45);
+	border-radius: 50%;
+
+	pointer-events: auto;
+	touch-action: none;
+
+	z-index: 2;
+}
+
+.touch-stick__knob {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+
+	width: 44%;
+	height: 44%;
+
+	background: rgba(220, 225, 210, 0.45);
+	border: 2px solid rgba(240, 245, 235, 0.8);
+	border-radius: 50%;
+
+	transform: translate(-50%, -50%);
+}
+
+.touch-actions {
+	position: absolute;
+	right: max(18px, env(safe-area-inset-right));
+	bottom: max(18px, env(safe-area-inset-bottom));
+
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 10px;
+
+	pointer-events: none;
+
+	z-index: 2;
+}
+
+.touch-actions__row {
+	display: flex;
+	gap: 10px;
+}
+
+.touch-actions__row--survival {
+	display: none;
+}
+
+.touch-ui[data-mode="survival"] .touch-actions__row--survival {
+	display: flex;
+}
+
+.touch-button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+
+	width: clamp(54px, 13vmin, 68px);
+	height: clamp(54px, 13vmin, 68px);
+
+	padding: 0;
+
+	color: #e8ecd8;
+	background: rgba(14, 18, 16, 0.55);
+	border: 2px solid rgba(220, 225, 210, 0.5);
+	border-radius: 50%;
+
+	font-family: monospace;
+	font-size: clamp(9px, 2vmin, 12px);
+	letter-spacing: 0.06em;
+	line-height: 1;
+
+	pointer-events: auto;
+	touch-action: none;
+	cursor: pointer;
+
+	-webkit-tap-highlight-color: transparent;
+}
+
+.touch-button:active {
+	background: rgba(120, 140, 110, 0.6);
+}
+
+.touch-button--fire {
+	width: clamp(72px, 17vmin, 92px);
+	height: clamp(72px, 17vmin, 92px);
+
+	border-color: rgba(230, 160, 120, 0.75);
+	font-size: clamp(12px, 2.6vmin, 15px);
+}
+
+.touch-ui:not([data-mode="survival"]) .touch-button--fire {
+	display: none;
+}
+
+.touch-button--pause {
+	position: absolute;
+	top: max(14px, env(safe-area-inset-top));
+	right: max(14px, env(safe-area-inset-right));
+
+	width: clamp(44px, 10vmin, 54px);
+	height: clamp(44px, 10vmin, 54px);
+
+	z-index: 3;
+}
+
+body[data-touch="true"] .survival-controls {
+	display: none;
+}
+
+body[data-touch="true"] .survival-bottom {
+	right: 52%;
+	bottom: 30%;
+
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+}
+
+body[data-touch="true"] .survival-weapon {
+	text-align: left;
+}
+
+body[data-touch="true"] .survival-prompt {
+	bottom: 42%;
+}
+
+body[data-touch="true"][data-ui-state="playing"] #audio-controls {
+	display: none;
+}

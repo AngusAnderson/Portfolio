@@ -430,9 +430,13 @@ export class SurvivalSystem {
         } else {
             this.spawnTimer -= dt;
 
-            const alive = this.enemies.filter(
-                enemy => enemy.hp > 0
-            ).length;
+            let alive = 0;
+
+            for (const enemy of this.enemies) {
+                if (enemy.hp > 0) {
+                    alive++;
+                }
+            }
 
             if (
                 this.pending > 0 &&
@@ -452,17 +456,31 @@ export class SurvivalSystem {
 
         this.updateEnemies(dt);
 
-        this.enemies = this.enemies.filter(
-            enemy =>
+        let living = 0;
+        let writeIndex = 0;
+
+        for (const enemy of this.enemies) {
+            if (enemy.hp > 0) {
+                living++;
+            }
+
+            if (
                 enemy.hp > 0 ||
                 enemy.deadTime < 0.8
-        );
+            ) {
+                this.enemies[writeIndex] = enemy;
+
+                writeIndex++;
+            }
+        }
+
+        this.enemies.length = writeIndex;
 
         if (
             !this.defeated &&
             this.stage === "combat" &&
             this.pending === 0 &&
-            !this.enemies.some(enemy => enemy.hp > 0)
+            living === 0
         ) {
             this.stage = "preparation";
             this.preparation = 8;
@@ -647,24 +665,6 @@ export class SurvivalSystem {
                 player.y - enemy.y
             );
 
-            const canAttack = (): boolean => {
-                return (
-                    Math.hypot(
-                        player.x - enemy.x,
-                        player.y - enemy.y
-                    ) < TILESIZE * 0.65 &&
-                    player.elevation < TILESIZE * 0.4 &&
-                    clearLine(
-                        this.options.map,
-                        enemy.x,
-                        enemy.y,
-                        TILESIZE * 0.38,
-                        player.x,
-                        player.y,
-                        player.elevation + TILESIZE * 0.38
-                    )
-                );
-            };
 
             if (enemy.attackWindup > 0) {
                 enemy.attackWindup = Math.max(
@@ -674,7 +674,7 @@ export class SurvivalSystem {
 
                 if (enemy.attackWindup === 0) {
                     if (
-                        canAttack() &&
+                        this.enemyInReach(enemy, distance) &&
                         this.grace <= 0
                     ) {
                         this.health = Math.max(
@@ -701,7 +701,7 @@ export class SurvivalSystem {
             if (
                 distance < TILESIZE * 0.65 &&
                 enemy.attackCooldown === 0 &&
-                canAttack()
+                this.enemyInReach(enemy, distance)
             ) {
                 enemy.attackWindup = 0.38;
 
@@ -740,6 +740,9 @@ export class SurvivalSystem {
                 dy /= length;
             }
 
+            const separationLimitSq =
+                (ENEMY_RADIUS * 2.4) ** 2;
+
             for (const other of this.enemies) {
                 if (
                     other === enemy ||
@@ -750,12 +753,16 @@ export class SurvivalSystem {
 
                 const ox = enemy.x - other.x;
                 const oy = enemy.y - other.y;
-                const separation = Math.hypot(ox, oy);
+                const separationSq = ox * ox + oy * oy;
 
                 if (
-                    separation > 0.01 &&
-                    separation < ENEMY_RADIUS * 2.4
+                    separationSq > 0.0001 &&
+                    separationSq < separationLimitSq
                 ) {
+                    const separation = Math.sqrt(
+                        separationSq
+                    );
+
                     dx += ox / separation * 0.35;
                     dy += oy / separation * 0.35;
                 }
@@ -1258,11 +1265,16 @@ export class SurvivalSystem {
 
         const weapon = this.inventory.definition;
 
+        let livingEnemies = 0;
+
+        for (const enemy of this.enemies) {
+            if (enemy.hp > 0) {
+                livingEnemies++;
+            }
+        }
+
         const remaining =
-            this.pending +
-            this.enemies.filter(
-                enemy => enemy.hp > 0
-            ).length;
+            this.pending + livingEnemies;
 
         const stage = this.defeated
             ? "RUN ENDED"
@@ -1348,6 +1360,71 @@ export class SurvivalSystem {
                 this.inventory.reloadRemaining > 0
             );
         }
+    }
+
+    private enemyInReach(
+        enemy: Enemy,
+        distance: number
+    ): boolean {
+        const player = this.options.player;
+
+        return (
+            distance < TILESIZE * 0.65 &&
+            player.elevation < TILESIZE * 0.4 &&
+            clearLine(
+                this.options.map,
+                enemy.x,
+                enemy.y,
+                TILESIZE * 0.38,
+                player.x,
+                player.y,
+                player.elevation + TILESIZE * 0.38
+            )
+        );
+    }
+
+    public setTouchTrigger(held: boolean): void {
+        if (!this.playable()) {
+            this.held = false;
+            this.queued = false;
+
+            return;
+        }
+
+        this.held = held;
+
+        if (held) {
+            this.queued = true;
+        }
+    }
+
+    public touchReload(): void {
+        if (!this.playable()) {
+            return;
+        }
+
+        this.inventory.reload();
+    }
+
+    public touchSwitchWeapon(): void {
+        if (
+            !this.playable() ||
+            this.inventory.slots.length < 2
+        ) {
+            return;
+        }
+
+        this.inventory.select(
+            1 - this.inventory.selected
+        );
+    }
+
+    public touchInteract(): void {
+        if (!this.playable()) {
+            return;
+        }
+
+        this.interact();
     }
 
     private bindInput(): void {

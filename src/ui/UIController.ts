@@ -78,6 +78,8 @@ export class UIController {
 
         this.startMenu.hidden = true;
         this.pauseMenu.hidden = true;
+
+        this.syncBodyState();
     }
 
     public showStart(): void {
@@ -142,6 +144,8 @@ export class UIController {
         this.pauseMenu.hidden = state !== "paused";
 
         this.options.onMenuOpened?.(state);
+
+        this.syncBodyState();
 
         this.focusPrimaryAction();
     }
@@ -269,5 +273,11 @@ export class UIController {
 
         this.startMenu.hidden = true;
         this.pauseMenu.hidden = true;
+
+        this.syncBodyState();
+    }
+
+    private syncBodyState(): void {
+        document.body.dataset.uiState = this.currentState;
     }
 }

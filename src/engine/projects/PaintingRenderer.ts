@@ -322,6 +322,45 @@ export class PaintingRenderer {
                     );
                 };
 
+                const span = endY - firstY;
+                const quarter = span * 0.25;
+
+                if (
+                    view.isWorldPointVisible(
+                        x,
+                        firstY + 0.5,
+                        depth
+                    ) &&
+                    view.isWorldPointVisible(
+                        x,
+                        firstY + quarter,
+                        depth
+                    ) &&
+                    view.isWorldPointVisible(
+                        x,
+                        firstY + span * 0.5,
+                        depth
+                    ) &&
+                    view.isWorldPointVisible(
+                        x,
+                        endY - quarter,
+                        depth
+                    ) &&
+                    view.isWorldPointVisible(
+                        x,
+                        endY - 0.5,
+                        depth
+                    )
+                ) {
+                    runStart = firstY;
+
+                    drawRun(endY);
+
+                    runStart = null;
+
+                    continue;
+                }
+
                 for (
                     let y = firstY;
                     y < endY;

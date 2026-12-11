@@ -1,8 +1,27 @@
 import type { PlayerState } from "./types";
 
+const clamp = (value: number, min: number, max: number): number =>
+	Math.max(min, Math.min(max, value));
+
 export class PlayerInput {
 	private pressedKeys = new Set<string>();
 	private jumpQueued = false;
+	private analogForward = 0;
+	private analogStrafe = 0;
+
+	public setAnalogMovement(
+		forward: number,
+		strafe: number
+	): void {
+		this.analogForward = clamp(forward, -1, 1);
+		this.analogStrafe = clamp(strafe, -1, 1);
+	}
+
+	public requestJump(player: PlayerState): void {
+		if (player.grounded) {
+			this.jumpQueued = true;
+		}
+	}
 
 	public handleKeyDown(
 		event: KeyboardEvent,
@@ -20,7 +39,7 @@ export class PlayerInput {
 			!this.pressedKeys.has("Space") &&
 			player.grounded
 		) {
-			this.jumpQueued = true;
+			this.requestJump(player);
 		}
 
 		this.pressedKeys.add(event.code);
@@ -70,14 +89,42 @@ export class PlayerInput {
 		) {
 			player.moveDirection = -1;
 		}
+
+		if (this.analogStrafe !== 0) {
+			player.strafeDirection = clamp(
+				player.strafeDirection + this.analogStrafe,
+				-1,
+				1
+			);
+		}
+
+		if (this.analogForward !== 0) {
+			player.moveDirection = clamp(
+				player.moveDirection + this.analogForward,
+				-1,
+				1
+			);
+		}
 	}
 
 	public handleMouseMove(
 		event: MouseEvent,
 		player: PlayerState
 	): void {
+		this.applyLook(
+			player,
+			event.movementX,
+			event.movementY
+		);
+	}
+
+	public applyLook(
+		player: PlayerState,
+		deltaX: number,
+		deltaY: number
+	): void {
 		player.rotationAngle +=
-			event.movementX * player.mouseSensitivity;
+			deltaX * player.mouseSensitivity;
 
 		const fullTurn = Math.PI * 2;
 
@@ -86,7 +133,7 @@ export class PlayerInput {
 			fullTurn;
 
 		player.pitch -=
-			event.movementY * player.pitchSensitivity;
+			deltaY * player.pitchSensitivity;
 
 		player.pitch = Math.max(
 			-player.maxPitch,

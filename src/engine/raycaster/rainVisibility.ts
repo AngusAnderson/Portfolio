@@ -12,15 +12,22 @@ import type {
 	WallSegment,
 } from "./types";
 
-export function getRainSceneDepth(
-	column: number,
-	screenY: number,
-	map: GameMap,
-	columns: WallSegment[][],
-	camera: CameraState
-): number {
-	const cameraX =
-		2 * ((column + 0.5) / NUM_RAYS) - 1;
+const directionCacheX = new Float64Array(1024);
+const directionCacheY = new Float64Array(1024);
+
+let directionCacheAngle = Number.NaN;
+let directionCacheRays = -1;
+
+function ensureDirections(camera: CameraState): void {
+	if (
+		directionCacheAngle === camera.rotationAngle &&
+		directionCacheRays === NUM_RAYS
+	) {
+		return;
+	}
+
+	directionCacheAngle = camera.rotationAngle;
+	directionCacheRays = NUM_RAYS;
 
 	const forwardX = Math.cos(camera.rotationAngle);
 	const forwardY = Math.sin(camera.rotationAngle);
@@ -28,14 +35,33 @@ export function getRainSceneDepth(
 	const rightX = -forwardY;
 	const rightY = forwardX;
 
-	const horizontalOffset =
-		cameraX * Math.tan(FOV / 2);
+	const tangent = Math.tan(FOV / 2);
 
-	const directionX =
-		forwardX + rightX * horizontalOffset;
+	for (let column = 0; column < NUM_RAYS; column++) {
+		const cameraX =
+			2 * ((column + 0.5) / NUM_RAYS) - 1;
 
-	const directionY =
-		forwardY + rightY * horizontalOffset;
+		const horizontalOffset = cameraX * tangent;
+
+		directionCacheX[column] =
+			forwardX + rightX * horizontalOffset;
+
+		directionCacheY[column] =
+			forwardY + rightY * horizontalOffset;
+	}
+}
+
+export function getRainSceneDepth(
+	column: number,
+	screenY: number,
+	map: GameMap,
+	columns: WallSegment[][],
+	camera: CameraState
+): number {
+	ensureDirections(camera);
+
+	const directionX = directionCacheX[column]!;
+	const directionY = directionCacheY[column]!;
 
 	const directionZ =
 		(camera.horizonY - (screenY + 0.5)) /

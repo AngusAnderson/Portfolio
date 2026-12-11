@@ -19,6 +19,7 @@ import { renderWalls } from "./wallRenderer";
 import { renderSurfaces } from "./surfaceRenderer";
 import { WallTexture } from "./textures";
 import { getRainSceneDepth } from "./rainVisibility";
+import { WebGLWorld } from "./webgl/WebGLWorld";
 
 import type {
     WallSegment,
@@ -36,8 +37,24 @@ export class Raycaster {
 
     private rainCamera: CameraState | null = null;
 
-    private readonly rainDepthCache =
-        new Map<number, number>();
+    private rainDepths =
+        new Float64Array(NUM_RAYS * WINDOW_HEIGHT);
+
+    private rainDepthFrame =
+        new Uint32Array(NUM_RAYS * WINDOW_HEIGHT);
+
+    private rainFrame = 0;
+
+    /**
+     * GPU path for the world geometry. It draws into its own canvas which is
+     * blitted once per frame; if WebGL 2 is unavailable the canvas renderers
+     * below take over so the game still runs.
+     */
+    private readonly gpu: WebGLWorld | null =
+        typeof location !== "undefined" &&
+        !new URLSearchParams(location.search).has("cpu-world")
+            ? new WebGLWorld()
+            : null;
 
     constructor(player: Player, map: GameMap) {
         this.player = player;
@@ -57,7 +74,21 @@ export class Raycaster {
         );
 
         this.rainCamera = camera;
-        this.rainDepthCache.clear();
+
+        this.rainFrame++;
+
+        if (
+            this.rainDepths.length !==
+            NUM_RAYS * WINDOW_HEIGHT
+        ) {
+            this.rainDepths =
+                new Float64Array(NUM_RAYS * WINDOW_HEIGHT);
+
+            this.rainDepthFrame =
+                new Uint32Array(NUM_RAYS * WINDOW_HEIGHT);
+
+            this.rainFrame = 1;
+        }
 
         const halfFovTangent = Math.tan(FOV / 2);
 
@@ -99,6 +130,18 @@ export class Raycaster {
         context.imageSmoothingEnabled = false;
         context.globalAlpha = 1;
         context.globalCompositeOperation = "source-over";
+
+        if (this.gpu && this.gpu.render(camera, this.map, this.wallTexture)) {
+            const world = this.gpu.canvas;
+
+            if (world) {
+                context.drawImage(world, 0, 0);
+            }
+
+            context.restore();
+
+            return;
+        }
 
         renderGround(
             context,
@@ -168,9 +211,11 @@ export class Raycaster {
 
         const key = row * NUM_RAYS + column;
 
-        let sceneDepth = this.rainDepthCache.get(key);
+        let sceneDepth: number;
 
-        if (sceneDepth === undefined) {
+        if (this.rainDepthFrame[key] === this.rainFrame) {
+            sceneDepth = this.rainDepths[key]!;
+        } else {
             sceneDepth = getRainSceneDepth(
                 column,
                 row,
@@ -179,7 +224,8 @@ export class Raycaster {
                 this.getRainCamera()
             );
 
-            this.rainDepthCache.set(key, sceneDepth);
+            this.rainDepths[key] = sceneDepth;
+            this.rainDepthFrame[key] = this.rainFrame;
         }
 
         return rainDepth < sceneDepth - 0.01;

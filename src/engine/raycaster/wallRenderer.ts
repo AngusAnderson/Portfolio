@@ -7,7 +7,7 @@ import type { CameraState, WallSegment } from "./types";
 
 let rockTexture: HTMLCanvasElement | null = null;
 
-function getRockTexture(): HTMLCanvasElement {
+export function getRockTexture(): HTMLCanvasElement {
     if (rockTexture) return rockTexture;
     const canvas = document.createElement("canvas");
     canvas.width = 64;

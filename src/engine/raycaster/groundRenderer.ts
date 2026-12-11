@@ -6,12 +6,14 @@ import {
 
 import type { CameraState } from "./types";
 
-import {
-    sampleGroundColour,
-    shadeColour,
-} from "./atmosphere";
+import { sampleGroundColour } from "./atmosphere";
+import { shadeRGB } from "./pixelColour";
 
 const ROW_STEP = 2;
+
+let groundLayer: ImageData | null = null;
+let groundWidth = 0;
+let groundHeight = 0;
 
 export function renderGround(
     context: CanvasRenderingContext2D,
@@ -23,6 +25,22 @@ export function renderGround(
 
     const width = context.canvas.width;
     const height = context.canvas.height;
+
+    if (
+        !groundLayer ||
+        groundWidth !== width ||
+        groundHeight !== height
+    ) {
+        groundLayer = context.createImageData(
+            width,
+            height
+        );
+
+        groundWidth = width;
+        groundHeight = height;
+    }
+
+    const data = groundLayer.data;
 
     const forwardX = Math.cos(camera.rotationAngle);
     const forwardY = Math.sin(camera.rotationAngle);
@@ -56,6 +74,11 @@ export function renderGround(
             continue;
         }
 
+        const rows = Math.min(
+            ROW_STEP,
+            height - screenY
+        );
+
         for (
             let column = 0;
             column < NUM_RAYS;
@@ -84,17 +107,54 @@ export function renderGround(
             const worldY =
                 camera.y + directionY * depth;
 
-            context.fillStyle = shadeColour(
-                sampleGroundColour(worldX, worldY),
-                depth
+            const colour = sampleGroundColour(
+                worldX,
+                worldY
             );
 
-            context.fillRect(
-                screenX,
-                screenY,
-                Math.min(RES, width - screenX),
-                Math.min(ROW_STEP, height - screenY)
+            const span = Math.min(
+                RES,
+                width - screenX
             );
+
+            const rgb = shadeRGB(colour, depth);
+            const red = (rgb >> 16) & 255;
+            const green = (rgb >> 8) & 255;
+            const blue = rgb & 255;
+
+            let offset =
+                (screenY * width + screenX) * 4;
+
+            for (
+                let row = 0;
+                row < rows;
+                row++
+            ) {
+                for (
+                    let pixel = 0;
+                    pixel < span;
+                    pixel++
+                ) {
+                    data[offset] = red;
+                    data[offset + 1] = green;
+                    data[offset + 2] = blue;
+                    data[offset + 3] = 255;
+
+                    offset += 4;
+                }
+
+                offset += (width - span) * 4;
+            }
         }
     }
+
+    context.putImageData(
+        groundLayer,
+        0,
+        0,
+        0,
+        firstY,
+        width,
+        height - firstY
+    );
 }

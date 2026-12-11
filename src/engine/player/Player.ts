@@ -54,6 +54,18 @@ export class Player implements PlayerState {
 		this.input.handleMouseMove(event, this);
 	}
 
+	public setMoveInput(forward: number, strafe: number): void {
+		this.input.setAnalogMovement(forward, strafe);
+	}
+
+	public look(deltaX: number, deltaY: number): void {
+		this.input.applyLook(this, deltaX, deltaY);
+	}
+
+	public jump(): void {
+		this.input.requestJump(this);
+	}
+
 	public update(map: GameMap, deltaTime: number): void {
 		this.turnDirection = 0;
 		this.moveDirection = 0;

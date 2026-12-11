@@ -1,6 +1,75 @@
 import type { Ramp, SuspendedPlatform } from "../map";
 import type { CameraState, SurfaceHit } from "./types";
 
+let bestDistance = 0;
+let bestX = 0;
+let bestY = 0;
+let bestIsTop = false;
+let bestFound = false;
+
+function considerRampHit(
+	distance: number,
+	isTop: boolean,
+	ramp: Ramp,
+	camera: CameraState,
+	directionX: number,
+	directionY: number,
+	directionZ: number,
+	cornerHeight: number,
+	slopeX: number,
+	slopeY: number,
+	minX: number,
+	maxX: number,
+	minY: number,
+	maxY: number
+): void {
+	const epsilon = 0.000001;
+
+	if (
+		!Number.isFinite(distance) ||
+		distance <= epsilon
+	) {
+		return;
+	}
+
+	const x = camera.x + directionX * distance;
+	const y = camera.y + directionY * distance;
+
+	if (
+		x < minX - epsilon ||
+		x > maxX + epsilon ||
+		y < minY - epsilon ||
+		y > maxY + epsilon
+	) {
+		return;
+	}
+
+	if (!isTop) {
+		const z =
+			camera.cameraHeight + directionZ * distance;
+
+		const surfaceHeight =
+			cornerHeight +
+			slopeX * (x - ramp.x) +
+			slopeY * (y - ramp.y);
+
+		if (
+			z < -epsilon ||
+			z > surfaceHeight + epsilon
+		) {
+			return;
+		}
+	}
+
+	if (!bestFound || distance < bestDistance) {
+		bestFound = true;
+		bestDistance = distance;
+		bestX = x;
+		bestY = y;
+		bestIsTop = isTop;
+	}
+}
+
 export function intersectRamp(
 	ramp: Ramp,
 	directionX: number,
@@ -45,57 +114,7 @@ export function intersectRamp(
 	const minY = ramp.y;
 	const maxY = ramp.y + ramp.depth;
 
-	let nearest: SurfaceHit | null = null;
-
-	const considerHit = (
-		distance: number,
-		isTop: boolean
-	): void => {
-		if (
-			!Number.isFinite(distance) ||
-			distance <= epsilon
-		) {
-			return;
-		}
-
-		const x = camera.x + directionX * distance;
-		const y = camera.y + directionY * distance;
-
-		if (
-			x < minX - epsilon ||
-			x > maxX + epsilon ||
-			y < minY - epsilon ||
-			y > maxY + epsilon
-		) {
-			return;
-		}
-
-		const z =
-			camera.cameraHeight + directionZ * distance;
-
-		const surfaceHeight =
-			cornerHeight +
-			slopeX * (x - ramp.x) +
-			slopeY * (y - ramp.y);
-
-		if (!isTop) {
-			if (
-				z < -epsilon ||
-				z > surfaceHeight + epsilon
-			) {
-				return;
-			}
-		}
-
-		if (!nearest || distance < nearest.distance) {
-			nearest = {
-				distance,
-				x,
-				y,
-				isTop,
-			};
-		}
-	};
+	bestFound = false;
 
 	const denominator =
 		directionZ -
@@ -112,34 +131,106 @@ export function intersectRamp(
 			(heightAtCameraXY - camera.cameraHeight) /
 			denominator;
 
-		considerHit(distance, true);
+		considerRampHit(
+			distance,
+			true,
+			ramp,
+			camera,
+			directionX,
+			directionY,
+			directionZ,
+			cornerHeight,
+			slopeX,
+			slopeY,
+			minX,
+			maxX,
+			minY,
+			maxY
+		);
 	}
 
 	if (Math.abs(directionX) > epsilon) {
-		considerHit(
+		considerRampHit(
 			(minX - camera.x) / directionX,
-			false
+			false,
+			ramp,
+			camera,
+			directionX,
+			directionY,
+			directionZ,
+			cornerHeight,
+			slopeX,
+			slopeY,
+			minX,
+			maxX,
+			minY,
+			maxY
 		);
 
-		considerHit(
+		considerRampHit(
 			(maxX - camera.x) / directionX,
-			false
+			false,
+			ramp,
+			camera,
+			directionX,
+			directionY,
+			directionZ,
+			cornerHeight,
+			slopeX,
+			slopeY,
+			minX,
+			maxX,
+			minY,
+			maxY
 		);
 	}
 
 	if (Math.abs(directionY) > epsilon) {
-		considerHit(
+		considerRampHit(
 			(minY - camera.y) / directionY,
-			false
+			false,
+			ramp,
+			camera,
+			directionX,
+			directionY,
+			directionZ,
+			cornerHeight,
+			slopeX,
+			slopeY,
+			minX,
+			maxX,
+			minY,
+			maxY
 		);
 
-		considerHit(
+		considerRampHit(
 			(maxY - camera.y) / directionY,
-			false
+			false,
+			ramp,
+			camera,
+			directionX,
+			directionY,
+			directionZ,
+			cornerHeight,
+			slopeX,
+			slopeY,
+			minX,
+			maxX,
+			minY,
+			maxY
 		);
 	}
 
-	return nearest;
+	if (!bestFound) {
+		return null;
+	}
+
+	return {
+		distance: bestDistance,
+		x: bestX,
+		y: bestY,
+		isTop: bestIsTop,
+	};
 }
 
 export function intersectSuspendedPlatform(
@@ -159,55 +250,89 @@ export function intersectSuspendedPlatform(
 		return null;
 	}
 
-	const origins = [
-		camera.x,
-		camera.y,
-		camera.cameraHeight,
-	];
-
-	const directions = [
-		directionX,
-		directionY,
-		directionZ,
-	];
-
-	const minimums = [
-		platform.x,
-		platform.y,
-		platform.bottomHeight,
-	];
-
-	const maximums = [
-		platform.x + platform.width,
-		platform.y + platform.depth,
-		platform.topHeight,
-	];
-
 	let entryDistance = -Infinity;
 	let exitDistance = Infinity;
 
-	for (let axis = 0; axis < 3; axis++) {
-		const origin = origins[axis]!;
-		const direction = directions[axis]!;
-		const minimum = minimums[axis]!;
-		const maximum = maximums[axis]!;
-
-		if (Math.abs(direction) < epsilon) {
-			if (origin < minimum || origin > maximum) {
-				return null;
-			}
-
-			continue;
+	// X axis
+	if (Math.abs(directionX) < epsilon) {
+		if (
+			camera.x < platform.x ||
+			camera.x > platform.x + platform.width
+		) {
+			return null;
 		}
+	} else {
+		const first = (platform.x - camera.x) / directionX;
+		const second =
+			(platform.x + platform.width - camera.x) /
+			directionX;
 
-		const first = (minimum - origin) / direction;
-		const second = (maximum - origin) / direction;
+		entryDistance = Math.max(
+			entryDistance,
+			Math.min(first, second)
+		);
+		exitDistance = Math.min(
+			exitDistance,
+			Math.max(first, second)
+		);
 
-		const near = Math.min(first, second);
-		const far = Math.max(first, second);
+		if (entryDistance > exitDistance) {
+			return null;
+		}
+	}
 
-		entryDistance = Math.max(entryDistance, near);
-		exitDistance = Math.min(exitDistance, far);
+	// Y axis
+	if (Math.abs(directionY) < epsilon) {
+		if (
+			camera.y < platform.y ||
+			camera.y > platform.y + platform.depth
+		) {
+			return null;
+		}
+	} else {
+		const first = (platform.y - camera.y) / directionY;
+		const second =
+			(platform.y + platform.depth - camera.y) /
+			directionY;
+
+		entryDistance = Math.max(
+			entryDistance,
+			Math.min(first, second)
+		);
+		exitDistance = Math.min(
+			exitDistance,
+			Math.max(first, second)
+		);
+
+		if (entryDistance > exitDistance) {
+			return null;
+		}
+	}
+
+	// Z axis
+	if (Math.abs(directionZ) < epsilon) {
+		if (
+			camera.cameraHeight < platform.bottomHeight ||
+			camera.cameraHeight > platform.topHeight
+		) {
+			return null;
+		}
+	} else {
+		const first =
+			(platform.bottomHeight - camera.cameraHeight) /
+			directionZ;
+		const second =
+			(platform.topHeight - camera.cameraHeight) /
+			directionZ;
+
+		entryDistance = Math.max(
+			entryDistance,
+			Math.min(first, second)
+		);
+		exitDistance = Math.min(
+			exitDistance,
+			Math.max(first, second)
+		);
 
 		if (entryDistance > exitDistance) {
 			return null;

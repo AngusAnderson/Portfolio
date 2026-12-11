@@ -14,6 +14,8 @@ import { SessionController } from "./SessionController";
 import { PROJECTS } from "../data/projects";
 import { createProjectPaintings } from "../engine/projects/createProjectPainting";
 import { ProjectSystem } from "../engine/projects/ProjectSystem";
+import { createTouchControls } from "../ui/touchControls";
+import type { TouchControls } from "../ui/touchControls";
 
 type PositionSnapshot = { x: number; y: number; elevation: number; angle: number; pitch: number; };
 
@@ -32,6 +34,7 @@ export class Game {
     private readonly scenery: ScenerySystem;
     private readonly props: PropSystem;
     private readonly survival: SurvivalSystem;
+    private readonly touch: TouchControls;
     private readonly atmosphere = new AtmosphereRenderer();
     private portfolioPosition: PositionSnapshot | null = null;
     private previousTime: number | null = null;
@@ -56,6 +59,17 @@ export class Game {
         this.projects = new ProjectSystem({ paintings, view: this.props, canvas: this.canvas,
             isPlaying: () => this.session.isPlaying && !this.survival.active,
             onOpenProject: () => this.session.openProject(), onCloseProject: () => this.session.closeProject() });
+        this.touch = createTouchControls({
+            player: this.player,
+            onInteract: () => {
+                if (this.survival.active) this.survival.touchInteract();
+                else this.projects.interact();
+            },
+            onPause: () => { this.session.pause(); },
+            onFire: held => { this.survival.setTouchTrigger(held); },
+            onReload: () => { this.survival.touchReload(); },
+            onSwitchWeapon: () => { this.survival.touchSwitchWeapon(); }
+        });
         window.addEventListener("portfolio:start-survival", () => this.beginSurvival());
         window.addEventListener("portfolio:exit-survival", () => this.endSurvival());
     }
@@ -63,7 +77,9 @@ export class Game {
         this.session.pause();
         if (!this.survival.active) this.portfolioPosition = { x: this.player.x, y: this.player.y,
             elevation: this.player.elevation, angle: this.player.rotationAngle, pitch: this.player.pitch };
-        try { this.survival.start(); this.props.invalidate(); this.session.play(); }
+        try {
+            this.survival.start(); this.props.invalidate(); this.touch.setMode("survival"); this.session.play();
+        }
         catch (error: unknown) {
             console.error("Could not start survival:", error);
             this.endSurvival();
@@ -71,7 +87,7 @@ export class Game {
         }
     }
     private endSurvival(): void {
-        this.session.pause(); this.survival.stop();
+        this.session.pause(); this.touch.setMode("portfolio"); this.survival.stop();
         const saved = this.portfolioPosition;
         if (saved) {
             this.player.x = saved.x; this.player.y = saved.y;

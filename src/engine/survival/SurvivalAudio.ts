@@ -74,6 +74,7 @@ export class SurvivalAudio {
     private loads: Promise<void> | null = null;
     private volumes = readVolumes();
     private listener: Listener = { x: 0, y: 0, rotationAngle: 0, elevation: 0 };
+    private readonly living = new Set<number>();
     private active = false;
     private playing = false;
     private clock = 0;
@@ -170,10 +171,14 @@ export class SurvivalAudio {
         });
     }
     public update(listener: Listener, enemies: readonly SoundEnemy[], dt: number): void {
-        this.listener = { x: listener.x, y: listener.y, elevation: listener.elevation, rotationAngle: listener.rotationAngle };
+        this.listener.x = listener.x;
+        this.listener.y = listener.y;
+        this.listener.elevation = listener.elevation;
+        this.listener.rotationAngle = listener.rotationAngle;
         if (!this.active || !this.playing) return;
         this.clock += dt;
-        const living = new Set<number>();
+        const living = this.living;
+        living.clear();
         for (const enemy of enemies) {
             if (enemy.hp <= 0) continue;
             living.add(enemy.id);

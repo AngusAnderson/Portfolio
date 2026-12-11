@@ -74,6 +74,24 @@ export class ProjectSystem {
         );
     }
 
+    public interact(): void {
+        if (
+            !this.options.isPlaying() ||
+            this.panel.dialog.open ||
+            this.cooldown > 0
+        ) {
+            return;
+        }
+
+        const target = this.findTarget();
+
+        if (!target) {
+            return;
+        }
+
+        this.openProject(target);
+    }
+
     public update(): void {
         if (this.cooldown > 0) {
             this.cooldown = Math.max(
