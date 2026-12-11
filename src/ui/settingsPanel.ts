@@ -1,12 +1,11 @@
 import { createMenuDialog } from "./menuDialog";
+import { createSurvivalAudioSettings } from "../engine/survival/SurvivalAudio";
 
 export type UISettings = {
     rainVolume: number;
     rainMuted: boolean;
-
     horizontalSensitivity: number;
     verticalSensitivity: number;
-
     showRain: boolean;
 };
 
@@ -40,8 +39,8 @@ export function createSettingsPanel(
                     </label>
 
                     <output
-                        for="settings-rain-volume"
                         data-output="volume"
+                        for="settings-rain-volume"
                     ></output>
                 </div>
 
@@ -74,8 +73,8 @@ export function createSettingsPanel(
                     </label>
 
                     <output
-                        for="settings-horizontal"
                         data-output="horizontal"
+                        for="settings-horizontal"
                     ></output>
                 </div>
 
@@ -95,8 +94,8 @@ export function createSettingsPanel(
                     </label>
 
                     <output
-                        for="settings-vertical"
                         data-output="vertical"
+                        for="settings-vertical"
                     ></output>
                 </div>
 
@@ -127,50 +126,114 @@ export function createSettingsPanel(
             </p>
         </fieldset>
 
+        <fieldset class="settings-group">
+            <legend>Extras / The Restless Keep</legend>
+
+            <p class="ui-dialog__note">
+                Optional round-based survival. Start with 100 HP
+                and a pistol. Earn points, purchase wall weapons,
+                and try the random weapon chest.
+            </p>
+
+            <p class="ui-dialog__note">
+                Combat is restricted to the connected ground-level
+                courtyard and approach. Starting survival restarts
+                the run.
+            </p>
+
+            <p class="ui-dialog__note">
+                Left mouse: fire. R: reload. 1/2 or wheel: switch.
+                E: purchase or accept. Escape: pause.
+                Keyboard and mouse required.
+            </p>
+
+            <button
+                class="start-menu__button start-menu__button--secondary"
+                type="button"
+                data-start-survival
+            >
+                START SURVIVAL
+            </button>
+
+            <button
+                class="start-menu__button start-menu__button--secondary"
+                type="button"
+                data-exit-survival
+                hidden
+            >
+                RETURN TO PORTFOLIO
+            </button>
+        </fieldset>
+
         <p class="ui-dialog__note">
-            Changes apply immediately and last for this visit.
+            Rain and mouse settings apply immediately
+            and last for this visit.
         </p>
     `;
 
-    function getInput(id: string): HTMLInputElement {
-        const input =
-            content.querySelector<HTMLInputElement>(`#${id}`);
+    content.append(createSurvivalAudioSettings());
 
-        if (!input) {
-            throw new Error(
-                `Could not find settings input #${id}`
-            );
+    const input = (id: string): HTMLInputElement => {
+        const element = content.querySelector<HTMLInputElement>(
+            `#${id}`
+        );
+
+        if (!element) {
+            throw new Error(`Missing setting ${id}`);
         }
 
-        return input;
-    }
+        return element;
+    };
 
-    function getOutput(name: string): HTMLOutputElement {
-        const output =
-            content.querySelector<HTMLOutputElement>(
-                `[data-output="${name}"]`
-            );
+    const output = (name: string): HTMLOutputElement => {
+        const element = content.querySelector<HTMLOutputElement>(
+            `[data-output="${name}"]`
+        );
 
-        if (!output) {
-            throw new Error(
-                `Could not find settings output "${name}"`
-            );
+        if (!element) {
+            throw new Error(`Missing output ${name}`);
         }
 
-        return output;
+        return element;
+    };
+
+    const volume = input("settings-rain-volume");
+    const muted = input("settings-rain-muted");
+    const horizontal = input("settings-horizontal");
+    const vertical = input("settings-vertical");
+    const showRain = input("settings-show-rain");
+
+    const volumeOutput = output("volume");
+    const horizontalOutput = output("horizontal");
+    const verticalOutput = output("vertical");
+
+    const start = content.querySelector<HTMLButtonElement>(
+        "[data-start-survival]"
+    );
+
+    const exit = content.querySelector<HTMLButtonElement>(
+        "[data-exit-survival]"
+    );
+
+    if (!start || !exit) {
+        throw new Error("Missing survival settings buttons");
     }
 
-    const volume = getInput("settings-rain-volume");
-    const muted = getInput("settings-rain-muted");
+    start.addEventListener("click", () => {
+        dialog.close();
 
-    const horizontal = getInput("settings-horizontal");
-    const vertical = getInput("settings-vertical");
+        window.dispatchEvent(
+            new Event("portfolio:start-survival")
+        );
+    });
 
-    const showRain = getInput("settings-show-rain");
+    exit.addEventListener("click", () => {
+        dialog.close();
 
-    const volumeOutput = getOutput("volume");
-    const horizontalOutput = getOutput("horizontal");
-    const verticalOutput = getOutput("vertical");
+        window.dispatchEvent(
+            new Event("portfolio:exit-survival")
+        );
+    });
 
     function updateOutputs(): void {
         volumeOutput.value =
@@ -181,6 +244,11 @@ export function createSettingsPanel(
 
         verticalOutput.value =
             `${vertical.valueAsNumber.toFixed(2)}×`;
+
+        volume.setAttribute(
+            "aria-valuetext",
+            volumeOutput.value
+        );
 
         horizontal.setAttribute(
             "aria-valuetext",
@@ -199,10 +267,8 @@ export function createSettingsPanel(
         options.onChange({
             rainVolume: volume.valueAsNumber,
             rainMuted: muted.checked,
-
             horizontalSensitivity: horizontal.valueAsNumber,
             verticalSensitivity: vertical.valueAsNumber,
-
             showRain: showRain.checked,
         });
     }
@@ -213,23 +279,42 @@ export function createSettingsPanel(
         volume.value = String(settings.rainVolume);
         muted.checked = settings.rainMuted;
 
-        horizontal.value =
-            String(settings.horizontalSensitivity);
+        horizontal.value = String(
+            settings.horizontalSensitivity
+        );
 
-        vertical.value =
-            String(settings.verticalSensitivity);
+        vertical.value = String(
+            settings.verticalSensitivity
+        );
 
         showRain.checked = settings.showRain;
+
+        const active =
+            document.body.dataset.experienceMode === "survival";
+
+        start!.textContent = active
+            ? "RESTART SURVIVAL"
+            : "START SURVIVAL";
+
+        exit!.hidden = !active;
+        exit!.style.display = active ? "" : "none";
 
         updateOutputs();
     }
 
-    for (const input of [volume, horizontal, vertical]) {
-        input.addEventListener("input", applyChanges);
+    for (const element of [
+        volume,
+        horizontal,
+        vertical,
+    ]) {
+        element.addEventListener("input", applyChanges);
     }
 
-    for (const input of [muted, showRain]) {
-        input.addEventListener("change", applyChanges);
+    for (const element of [
+        muted,
+        showRain,
+    ]) {
+        element.addEventListener("change", applyChanges);
     }
 
     refresh();
